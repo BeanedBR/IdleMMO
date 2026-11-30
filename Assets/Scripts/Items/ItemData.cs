@@ -14,8 +14,12 @@ namespace Assets.Data.Items
         [SerializeField, Tooltip("Name shown to the player")]
         private string displayName;
 
+        [SerializeField, Tooltip("Image shown to the player")]
+        private Sprite displayImage;
+
         public string Id => id;
         public string DisplayName => displayName;
+        public Sprite DisplayImage => displayImage;
     }
 }
 

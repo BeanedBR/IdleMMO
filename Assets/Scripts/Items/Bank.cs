@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Unity.Hierarchy;
 using UnityEngine;
@@ -20,6 +21,8 @@ namespace Assets.Data.Items
         // Only shows the items that the player actually owns:
         private readonly Dictionary<ItemData, int> items = new Dictionary<ItemData, int>();
         public IReadOnlyDictionary<ItemData, int> Items => items;
+
+        public event Action<ItemData, int> ItemChanged;
 
         private Bank() { }
 
@@ -46,7 +49,10 @@ namespace Assets.Data.Items
             }
             if (quantity <= 0) return;
 
-            items[item] = GetQuantity(item) + quantity;
+            int newQuantity = GetQuantity(item) + quantity;
+            items[item] = newQuantity;
+
+            ItemChanged?.Invoke(item, newQuantity); // Invoke an event (update BankPanel.cs)
         }
 
         // Removes items if the player has enough items to remove. Returns true if they were removed, removes nothing if the player didn't have enough:
@@ -66,6 +72,8 @@ namespace Assets.Data.Items
             {
                 items[item] = remaining;
             }
+
+            ItemChanged?.Invoke(item, quantity); // Invoke an event (update BankPanel.cs)
             return true;
         }
     }

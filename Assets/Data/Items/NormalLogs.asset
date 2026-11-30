@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Items.ItemData
   id: normal_logs
   displayName: Normal Logs
+  displayImage: {fileID: 4452320079623744413, guid: 29551f73560b7c44aa666f73a606e163, type: 3}
