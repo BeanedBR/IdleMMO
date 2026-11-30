@@ -18,16 +18,20 @@ namespace Assets.Scripts.UI.Banking
 
         private Bank bank;
 
-        private void OnEnable()
+        private void Awake()
         {
             bank = Bank.Instance;
             bank.ItemChanged += OnItemChanged; // Start listening to the event (in Bank.cs)
-            
+
+            foreach (KeyValuePair<ItemData, int> entry in bank.Items)
+            {
+                CreateSlot(entry.Key, entry.Value);
+            }
         }
 
-        private void OnDisable()
+        private void OnDestroy()
         {
-            bank.ItemChanged -= OnItemChanged; // Stop listening
+            if (bank != null) bank.ItemChanged -= OnItemChanged; // Stop listening
         }
 
         private void OnItemChanged(ItemData item, int quantity)
@@ -52,19 +56,6 @@ namespace Assets.Scripts.UI.Banking
             }
         }
 
-        private void RebuildAll()
-        {
-            foreach (BankSlot slot in slots.Values)
-            {
-                Destroy(slot.gameObject);
-            }
-            slots.Clear();
-
-            foreach (KeyValuePair<ItemData, int> entry in bank.Items)
-            {
-                CreateSlot(entry.Key, entry.Value);
-            }
-        }
         private void CreateSlot(ItemData item, int quantity)
         {
             BankSlot slot = Instantiate(slotPrefab, slotContainer);
