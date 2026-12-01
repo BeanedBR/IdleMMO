@@ -1,4 +1,5 @@
 using Assets.Data.Items;
+using Assets.Scripts.Core.Data;
 using UnityEngine;
 
 namespace Assets.Scripts.Skills.Woodcutting
@@ -6,7 +7,7 @@ namespace Assets.Scripts.Skills.Woodcutting
     // Creates definitions of a tree (normal tree, oak tree, etc..) and holds it's attributes.
 
     [CreateAssetMenu(fileName = "NewTree", menuName = "Scriptable Objects/Woodcutting/Tree")]
-    public class TreeData : ScriptableObject
+    public class TreeData : ScriptableObject, IHasId
     {
         [SerializeField, Tooltip("Id never changes.")]
         private string id;

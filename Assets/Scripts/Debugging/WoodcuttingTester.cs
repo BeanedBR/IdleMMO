@@ -19,6 +19,10 @@ namespace Assets.Scripts.Debugging
 
         [SerializeField] private bool startFirstTreeOnPlay = true;
 
+        [Header("Database test")]
+        [SerializeField] private ItemDatabase itemDatabase;
+        [SerializeField] private string itemIdToFind = "oak_logs";
+
         // One action per tree in the same order as the trees list:
         private WoodcuttingAction[] actions;
 
@@ -89,6 +93,19 @@ namespace Assets.Scripts.Debugging
             }
 
             ActionManager.Instance.StartAction(actions[index]);
+        }
+
+        [ContextMenu("Find Item by ID")]
+        private void FindItemById()
+        {
+            if (itemDatabase.TryGet(itemIdToFind, out ItemData item))
+            {
+                Debug.Log($"Found '{itemIdToFind}': {item.DisplayName}");
+            }
+            else
+            {
+                Debug.LogWarning($"No item with ID '{itemIdToFind}' in {itemDatabase.name}");
+            }
         }
     }
 }
