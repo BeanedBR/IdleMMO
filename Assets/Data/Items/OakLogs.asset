@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Items.ItemData
   id: oak_logs
   displayName: Oak Logs
+  displayImage: {fileID: 694936304366942050, guid: 6ca8f6e4902225a488023c9fc0e9efeb, type: 3}
