@@ -1,3 +1,4 @@
+using Assets.Scripts.Core.Data;
 using UnityEngine;
 
 namespace Assets.Data.Items
@@ -6,7 +7,7 @@ namespace Assets.Data.Items
     // Describes what an item is...
 
     [CreateAssetMenu(fileName = "NewItem", menuName = "Scriptable Objects/Item")]
-    public sealed class ItemData : ScriptableObject
+    public sealed class ItemData : ScriptableObject, IHasId
     {
         [SerializeField, Tooltip("Data never changes.")]
         private string id;

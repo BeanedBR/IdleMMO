@@ -232,6 +232,8 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8938edde958451943bfc3d3939442e25, type: 2}
   selectedTree: 0
   startFirstTreeOnPlay: 0
+  itemDatabase: {fileID: 11400000, guid: f710cb23ece8ff747b99f4f9a5d088c4, type: 2}
+  itemIdToFind: normal_logs
 --- !u!4 &218794149
 Transform:
   m_ObjectHideFlags: 0
