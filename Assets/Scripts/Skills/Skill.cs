@@ -26,6 +26,13 @@ namespace Assets.Scripts.Skills
             }
         }
 
+        // Used when loading xp from a save:
+        public void SetXp(int xp)
+        {
+            Xp = Math.Max(0, xp);
+            Level = ExperienceTable.GetLevelForXp(Xp);
+        }
+
         public int AddXp(int amount)
         {
             if (amount <= 0) return 0;

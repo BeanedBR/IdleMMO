@@ -73,8 +73,20 @@ namespace Assets.Data.Items
                 items[item] = remaining;
             }
 
-            ItemChanged?.Invoke(item, quantity); // Invoke an event (update BankPanel.cs)
+            ItemChanged?.Invoke(item, remaining); // Invoke an event (update BankPanel.cs)
             return true;
+        }
+
+        // Used before loading a save:
+        public void Clear()
+        {
+            List<ItemData> removed = new List<ItemData>(items.Keys);
+            items.Clear();
+
+            foreach (ItemData item in removed)
+            {
+                ItemChanged?.Invoke(item, 0);
+            }
         }
     }
 }

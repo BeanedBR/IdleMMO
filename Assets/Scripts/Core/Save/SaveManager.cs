@@ -1,0 +1,191 @@
+using Assets.Data.Items;
+using Assets.Scripts.Core.Actions;
+using Assets.Scripts.Core.Ticks;
+using Assets.Scripts.Skills;
+using Assets.Scripts.Skills.Woodcutting;
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Runtime.CompilerServices;
+using Unity.Collections;
+using Unity.Collections.Tests.CoreCLR.TestJobs;
+using UnityEngine;
+
+namespace Assets.Scripts.Core.Save
+{
+    [DefaultExecutionOrder(-50)] // load before gameplay and UI scripts start
+
+    public sealed class SaveManager : MonoBehaviour
+    {
+        [SerializeField, Tooltip("Used to turn saved item IDs back into item assets.")]
+        private ItemDatabase itemDatabase;
+
+        [SerializeField, Min(1)] private int autosaveEverySeconds = 60;
+        [SerializeField] private string fileName = "save.json";
+
+        private static SaveManager instance;
+        private long autosaveIntervalTicks;
+        private bool savingDisabled;
+        private string SavePath => Path.Combine(Application.persistentDataPath, fileName);
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetStatistics()
+        {
+            instance = null;
+        }
+
+        private void Awake()
+        {
+            if (instance != null && instance != this)
+            {
+                Destroy(this);
+                return;
+            }
+            instance = this;
+            autosaveIntervalTicks = (long)autosaveEverySeconds * TickSystem.TicksPerSecond;
+            Load();
+        }
+
+        private void OnEnable()
+        {
+            if (instance == this) TickRunner.Ticks.Ticked += OnTicked;
+        }
+
+        private void OnDisable()
+        {
+            if (instance == this) TickRunner.Ticks.Ticked -= OnTicked;
+        }
+
+        private void OnTicked(long tick)
+        {
+            if (tick % autosaveIntervalTicks == 0) Save();
+        }
+
+        // For mobile users when minimising the game:
+        private void OnApplicationPause(bool isPaused)
+        {
+            if (isPaused) Save();
+        }
+
+        // Closing the game (also runs in playmode in the editor):
+        private void OnApplicationQuit()
+        {
+            Save();
+        }
+
+        [ContextMenu("Save Now")]
+        public void Save()
+        {
+            if (savingDisabled) return;
+
+            SaveData data = new SaveData
+            {
+                savedAtUtcTicks = DateTime.UtcNow.Ticks
+            };
+
+            // Which tree is being cut (for offline progress later). Empty if idle:
+            if (ActionManager.Instance.CurrentAction is WoodcuttingAction woodcutting)
+            {
+                data.activeTreeId = woodcutting.Tree.Id;
+            }
+
+            foreach (KeyValuePair<ItemData, int> entry in Bank.Instance.Items)
+            {
+                data.bank.Add(new ItemEntry { id = entry.Key.Id, quantity = entry.Value });
+            }
+
+            foreach (Skill skill in SkillManager.Instance.All)
+            {
+                data.skills.Add(new SkillEntry { skill = skill.Type.ToString(), xp = skill.Xp });
+            }
+
+            string json = JsonUtility.ToJson(data, true); // true - nicely formatted and easy to read
+
+            try
+            {
+                string tempPath = SavePath + ".tmp";
+                File.WriteAllText(tempPath, json);
+                if (File.Exists(SavePath)) File.Delete(SavePath);
+                File.Move(tempPath, SavePath);
+
+                Debug.Log($"Game saved to {SavePath}");
+            }
+            catch (Exception e)
+            {
+                Debug.LogError($"Saving failed: {e.Message}");
+            }
+        }
+
+        [ContextMenu("Load Now")]
+        public void Load()
+        {
+            if (!File.Exists(SavePath))
+            {
+                Debug.Log("No save file yet, starting a new game");
+                return;
+            }
+
+            SaveData data;
+            try
+            {
+                data = JsonUtility.FromJson<SaveData>(File.ReadAllText(SavePath));
+            }
+            catch (Exception e)
+            {
+                try { File.Copy(SavePath, SavePath + ".broken", overwrite: true); }
+                catch (Exception copyError) { Debug.LogError($"Couldn't back up the damaged save: {copyError.Message}"); }
+
+                Debug.LogError($"Save file is damaged, starting a new game. A copy was kept as {fileName}.broken. ({e.Message})");
+                return;
+            }
+
+            if (data == null) return;
+
+            // Bank: turn each saved ID back into its ItemData asset:
+            Bank bank = Bank.Instance;
+            bank.Clear();
+            foreach (ItemEntry entry in data.bank)
+            {
+                if (itemDatabase.TryGet(entry.id, out ItemData item))
+                {
+                    bank.Add(item, entry.quantity);
+                }
+                else
+                {
+                    Debug.LogWarning($"Save contains an unknown item '{entry.id}', skipping it");
+                }
+            }
+
+            // Skills: turn each saved ("Woodcutting") back into a skilltype:
+            foreach (SkillEntry entry in data.skills)
+            {
+                if (Enum.TryParse(entry.skill, out SkillType type))
+                {
+                    SkillManager.Instance.Get(type).SetXp(entry.xp);
+                }
+                else
+                {
+                    Debug.LogWarning($"Save contains an unknown skill '{entry.skill}', skipping it.");
+                }
+            }
+
+            Debug.Log("Game loaded.");
+        }
+
+        [ContextMenu("Delete Save")]
+        private void DeleteSave()
+        {
+            if (File.Exists(SavePath)) File.Delete(SavePath);
+            savingDisabled = true;
+            Debug.Log("Save file deleted, and saving is off until play mode restarts. Restart play for a fresh game.");
+        }
+
+#if UNITY_EDITOR
+        [ContextMenu("Show Save File")]
+        private void ShowSaveFile()
+        {
+            UnityEditor.EditorUtility.RevealInFinder(SavePath);
+        }
+#endif
+    }
+}
