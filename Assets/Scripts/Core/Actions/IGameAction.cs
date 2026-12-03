@@ -1,9 +1,17 @@
+using Assets.Scripts.Skills;
+
 namespace Assets.Scripts.Core.Actions
 {
     public interface IGameAction
     {
         // Name of the action:
         string Name { get; }
+
+        // Which skill this action belongs to. Saved so offline progress knows what to run:
+        SkillType Skill { get; }
+
+        // ID of what's being done (the tree/rock/fish ID). Saved with skill:
+        string Id { get;  }
 
         // Can the player start this action? If not then display the reason and return false:
         bool CanStart(out string reason);

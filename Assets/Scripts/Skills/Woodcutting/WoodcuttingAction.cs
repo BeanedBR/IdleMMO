@@ -16,6 +16,8 @@ namespace Assets.Scripts.Skills.Woodcutting
 
         public TreeData Tree => tree;
         public string Name => $"Woodcutting: {tree.DisplayName}";
+        public SkillType Skill => SkillType.Woodcutting;
+        public string Id => tree.Id;
 
         // 0 to 1, progress bar for later (XP & Levelling):
         public float Progress => timer.Progress;
