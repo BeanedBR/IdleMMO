@@ -5,6 +5,7 @@ using Assets.Scripts.Skills;
 using Assets.Scripts.Skills.Woodcutting;
 using System;
 using System.Collections.Generic;
+using System.Data;
 using System.IO;
 using System.Runtime.CompilerServices;
 using Unity.Collections;
@@ -187,6 +188,71 @@ namespace Assets.Scripts.Core.Save
             }
 
             Debug.Log("Game loaded.");
+
+            ApplyOfflineProgress(data);
+        }
+
+        // If the player was doing something when they left, catch up on the time they had away offline:
+        private void ApplyOfflineProgress(SaveData data)
+        {
+            if (string.IsNullOrEmpty(data.activeSkill)) return;
+            if (data.savedAtUtcTicks <= 0) return;
+
+            DateTime savedAt = new DateTime(data.savedAtUtcTicks, DateTimeKind.Utc);
+            TimeSpan timeAway = DateTime.UtcNow - savedAt;
+
+            if (timeAway.TotalSeconds < minimumOfflineSeconds) return; // catches if the clock was moved backwards
+
+            RunOfflineProgress(data.activeSkill, data.activeActionId, timeAway);
+        }
+
+        private void RunOfflineProgress(string skillName, string actionId, TimeSpan timeAway)
+        {
+            TimeSpan max = TimeSpan.FromHours(maxOfflineHours);
+            bool wasCapped = timeAway > max;
+            if (wasCapped) timeAway = max;
+
+            IGameAction action = CreateAction(skillName, actionId);
+            if (action == null)
+            {
+                Debug.LogWarning($"No offline progress: couldn't find '{actionId}' for skill '{skillName}'.");
+                return;
+            }
+
+            OfflineReport report = OfflineProgress.Run(action, timeAway, wasCapped);
+
+            // Save with the new time, otherwise if the game closed before the next autosave, the same time away would be rewarded twice:
+            Save();
+        }
+
+        private IGameAction CreateAction(string skillName, string actionId)
+        {
+            if (!Enum.TryParse(skillName, out SkillType skill)) return null;
+
+            switch (skill)
+            {
+                case SkillType.Woodcutting:
+                    return treeDatabase.TryGet(actionId, out TreeData tree) ? new WoodcuttingAction(tree) : null;
+
+                // add other skills here when they are created...
+
+                default:
+                    return null;
+            }
+        }
+
+        [ContextMenu("Simulate 2 Hours Away:")]
+        private void TestTwoHoursAway()
+        {
+            IGameAction current = ActionManager.Instance.CurrentAction;
+            if (current == null)
+            {
+                Debug.LogWarning("Start cutting a tree first, then try again.");
+                return;
+            }
+
+            ActionManager.Instance.StopAction(); // return idle when you open the game after closing it
+            RunOfflineProgress(current.Skill.ToString(), current.Id, TimeSpan.FromHours(2));
         }
 
         [ContextMenu("Delete Save")]
