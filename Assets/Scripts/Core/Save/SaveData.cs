@@ -11,8 +11,13 @@ namespace Assets.Scripts.Core.Save
         public int version = 1;
         // What time this was saved (DateTime.UtcNow.Ticks)
         public long savedAtUtcTicks;
-        // ID of the tree being cut when saved
-        public string activeTreeId;
+
+        // Skill of the action running when saved ("Woodcutting" or "Firemaking"), or empty if idle. Only used for offline progress:
+        public string activeSkill;
+
+        // ID of what action was doing ("Oak_tree" or "Copper_Vein"). Only used for offline progress:
+        public string activeActionId;
+
         public List<ItemEntry> bank = new List<ItemEntry>();
         public List<SkillEntry> skills = new List<SkillEntry>();
     }

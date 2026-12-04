@@ -20,11 +20,23 @@ namespace Assets.Scripts.Core.Save
         [SerializeField, Tooltip("Used to turn saved item IDs back into item assets.")]
         private ItemDatabase itemDatabase;
 
+        [SerializeField, Tooltip("Used to find the tree the player was cutting, for offline progress")]
+        private TreeDatabase treeDatabase;
+
+        [Header("Saving")]
         [SerializeField, Min(1)] private int autosaveEverySeconds = 60;
         [SerializeField] private string fileName = "save.json";
 
+        [Header("Offline Progress")]
+        [SerializeField, Min(0), Tooltip("The most time away that counts.")]
+        private float maxOfflineHours = 24f;
+        [SerializeField, Min(0), Tooltip("Ignore shorter absences (so quick restarts don't show a popup")]
+        private int minimumOfflineSeconds = 30;
+
         private static SaveManager instance;
         private long autosaveIntervalTicks;
+
+        // Delete Save() sets this so play mode doesn't immediately save again so we can wipe the current save:
         private bool savingDisabled;
         private string SavePath => Path.Combine(Application.persistentDataPath, fileName);
 
@@ -83,10 +95,12 @@ namespace Assets.Scripts.Core.Save
                 savedAtUtcTicks = DateTime.UtcNow.Ticks
             };
 
-            // Which tree is being cut (for offline progress later). Empty if idle:
-            if (ActionManager.Instance.CurrentAction is WoodcuttingAction woodcutting)
+            // Save which skill and action is currently being done. Empty if idle:
+            IGameAction current = ActionManager.Instance.CurrentAction;
+            if (current != null)
             {
-                data.activeTreeId = woodcutting.Tree.Id;
+                data.activeSkill = current.Skill.ToString();
+                data.activeActionId = current.Id;
             }
 
             foreach (KeyValuePair<ItemData, int> entry in Bank.Instance.Items)
@@ -103,6 +117,8 @@ namespace Assets.Scripts.Core.Save
 
             try
             {
+                // Writes to a temp file first then swaps it in.
+                // If the game crashes mid-game, the old save will be intact:
                 string tempPath = SavePath + ".tmp";
                 File.WriteAllText(tempPath, json);
                 if (File.Exists(SavePath)) File.Delete(SavePath);
@@ -144,6 +160,7 @@ namespace Assets.Scripts.Core.Save
             // Bank: turn each saved ID back into its ItemData asset:
             Bank bank = Bank.Instance;
             bank.Clear();
+
             foreach (ItemEntry entry in data.bank)
             {
                 if (itemDatabase.TryGet(entry.id, out ItemData item))
