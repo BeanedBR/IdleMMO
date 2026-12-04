@@ -887,8 +887,11 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Assets.Scripts.Core.Save.SaveManager
   itemDatabase: {fileID: 11400000, guid: f710cb23ece8ff747b99f4f9a5d088c4, type: 2}
+  treeDatabase: {fileID: 11400000, guid: 73fdee3091d25cf458f051e65124ff8b, type: 2}
   autosaveEverySeconds: 60
   fileName: save.json
+  maxOfflineHours: 24
+  minimumOfflineSeconds: 30
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
